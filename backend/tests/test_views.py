@@ -102,6 +102,31 @@ class TestChatCompletionView:
         mock_search_cls.return_value.hybrid_search.assert_called_once()
         mock_openai_cls.return_value.chat_completion.assert_called_once()
 
+    @patch("api.views.AzureOpenAIService")
+    @patch("api.views.AzureSearchService")
+    def test_chat_searches_only_as_the_requesting_user(
+        self, mock_search_cls, mock_openai_cls, user, other_user
+    ):
+        """
+        搜尋必須以「發出請求的人」為租戶。
+
+        service 層只保證 filter 忠實反映收到的 user_id；view 若傳錯人，那條
+        filter 會準確地撈出別人的文件。以兩個使用者各問一次，避免測試資料庫的
+        第一個 id 剛好等於寫死的值而誤過。
+        """
+        mock_search_cls.return_value.hybrid_search.return_value = []
+        mock_openai_cls.return_value.chat_completion.return_value = "回答"
+
+        for requester in (user, other_user):
+            api_client = APIClient()
+            api_client.force_authenticate(user=requester)
+            resp = api_client.post(self.URL, {"query": "我的文件"}, format="json")
+
+            assert resp.status_code == 200
+            mock_search_cls.return_value.hybrid_search.assert_called_with(
+                query="我的文件", user_id=str(requester.id)
+            )
+
     def test_chat_empty_query_returns_400(self, client):
         resp = client.post(self.URL, {"query": ""}, format="json")
         assert resp.status_code == 400
