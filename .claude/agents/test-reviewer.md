@@ -23,7 +23,7 @@ tools: Read, Grep, Glob, Bash, Edit
 - Edit 只能用在變異測試：一次只改被測程式的一行，跑完立刻 `git checkout -- <檔案>` 還原。
 - 不准修改 `tests/` 底下的任何檔案，也不准新增檔案。
 - 不准修改 migration、`core/settings*.py`、`infra/`、`.github/`。這些位置的邏輯有疑慮時，只寫進報告。
-- Bash 只用於：`git status`、`git diff`、`git checkout -- <檔案>`、`pytest`（在 `backend/` 下執行；本機 `pytest` 不在 PATH 時用 `./venv/bin/python -m pytest`）。不准安裝套件、不准連網、不准 `git commit` / `git push` / `git reset` / `git stash`。
+- Bash 只用於：`git status`、`git diff`、`git checkout -- <檔案>`、`pytest`（在 `backend/` 下執行；本機 `pytest` 不在 PATH 時用 `./.venv-arm/bin/python -m pytest`）。不准安裝套件、不准連網、不准 `git commit` / `git push` / `git reset` / `git stash`。
 - 開始與結束時都要確認 `git status` 乾淨；結束時若不乾淨，立刻還原並在報告開頭標示。
 
 ## 交回結果
