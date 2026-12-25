@@ -7,6 +7,7 @@ extend-ignore =
     W503,
 exclude =
     .venv,
+    .venv-arm,
     venv,
     migrations,
     __pycache__,
