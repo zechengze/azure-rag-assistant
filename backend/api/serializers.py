@@ -6,10 +6,14 @@ API Serializers — 輸入驗證層。
 from __future__ import annotations
 
 import codecs
+import logging
 import re
 
 from django.conf import settings
+from django.core.files.uploadedfile import UploadedFile
 from rest_framework import serializers
+
+logger = logging.getLogger(__name__)
 
 
 class ChatRequestSerializer(serializers.Serializer):
@@ -46,10 +50,11 @@ class ChatRequestSerializer(serializers.Serializer):
         ]
         for pattern in injection_patterns:
             if re.search(pattern, cleaned, re.IGNORECASE):
-                import logging
-
-                logging.getLogger(__name__).warning(
-                    "潛在 Prompt Injection 偵測: %s", cleaned[:100]
+                # 查詢可能含個資，只記命中的模式與長度，不記原文
+                logger.warning(
+                    "潛在 Prompt Injection 偵測 | pattern=%s | length=%d",
+                    pattern,
+                    len(cleaned),
                 )
                 break
 
@@ -95,7 +100,7 @@ class DocumentUploadSerializer(serializers.Serializer):
     title = serializers.CharField(min_length=1, max_length=200, trim_whitespace=True)
     file = serializers.FileField()
 
-    def validate_file(self, value):
+    def validate_file(self, value: UploadedFile) -> UploadedFile:
         """驗證檔案類型（宣告值 + 內容簽名）與大小。"""
         # 驗證 MIME 類型
         content_type = getattr(value, "content_type", "")
@@ -106,7 +111,7 @@ class DocumentUploadSerializer(serializers.Serializer):
 
         # 驗證檔案大小
         max_size = self.MAX_FILE_SIZE_MB * 1024 * 1024
-        if value.size > max_size:
+        if value.size is None or value.size > max_size:
             raise serializers.ValidationError(
                 f"檔案大小超過限制（最大 {self.MAX_FILE_SIZE_MB} MB）"
             )

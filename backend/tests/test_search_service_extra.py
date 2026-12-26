@@ -61,6 +61,20 @@ class TestHybridSearch:
         with pytest.raises(SearchServiceError):
             service.hybrid_search(query="x", user_id="u1")
 
+    def test_hybrid_search_does_not_log_the_query_text(self, search_service_mocked):
+        """查詢可能含個資，所有層級的日誌都只能留下長度。"""
+        service, mock_search_client, _, _ = search_service_mocked
+        mock_search_client.search.return_value = iter([])
+        query = "我的電話是 0912345678"
+
+        with patch("services.search_service.logger") as mock_logger:
+            service.hybrid_search(query=query, user_id="u1")
+
+        assert mock_logger.info.called
+        assert "0912345678" not in str(mock_logger.mock_calls)
+        template, *args = mock_logger.info.call_args.args
+        assert f"查詢長度：{len(query)}" in template % tuple(args)
+
     def test_hybrid_search_filter_is_exactly_the_tenant_condition(
         self, search_service_mocked
     ):

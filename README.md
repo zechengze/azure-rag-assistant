@@ -91,7 +91,7 @@ sequenceDiagram
     AS-->>SE: Top-5 chunks
     SE-->>V: context_documents
     V->>OA: chat_completion_stream(query, context)
-    Note over OA,AO: System prompt 注入 context<br/>User message 只放 query
+    Note over OA,AO: System prompt 只放規則<br/>context 與 query 各為獨立 user message
     OA->>AO: chat.completions.create(stream=True)
     AO-->>OA: tokens
     OA-->>V: token iterator
@@ -106,7 +106,7 @@ sequenceDiagram
 - **串流回應**:Server-Sent Events 實現打字機效果
 - **多租戶隔離**:Azure AI Search 以 `user_id` 過濾,使用者只能搜到自己的文件
 - **PDF 表格抽取**:Document Intelligence `prebuilt-layout` 保留表格結構為 Markdown
-- **Prompt Injection 緩解**:System Prompt 與使用者輸入分離、疑似注入字樣記錄告警;文件內夾帶的指令無法靠此擋下,影響範圍由租戶隔離限制
+- **Prompt Injection 緩解**:系統規則、召回文件、使用者輸入分屬不同訊息,文件標明為不可信資料;無法保證擋下所有注入,影響範圍由租戶隔離限制
 
 ## AZ-204 對應技術點
 
@@ -275,8 +275,8 @@ DEMO_PASSWORD='<password>' python manage.py seed_demo
 本專案全程使用 Claude Code 進行 AI 輔助開發,[CLAUDE.md](./CLAUDE.md) 定義了所有 AI 產出程式碼必須遵循的安全與品質規範。AI 加速了實作,但不放寬驗收標準:
 
 - **格式與靜態分析**:black(88 字元)、isort、flake8、mypy,CI 強制
-- **測試**:139 個測試、93% 覆蓋率,CI 以 `--cov-fail-under=70` 設下門檻。所有 Azure SDK 呼叫皆 mock,測試絕不呼叫付費 API
-- **型別註解**:所有公開函數與方法標註型別
+- **測試**:145 個測試、94% 覆蓋率,CI 以 `--cov-fail-under=70` 設下門檻。所有 Azure SDK 呼叫皆 mock,測試絕不呼叫付費 API
+- **型別註解**:測試以外的函數與方法一律標註型別,由 mypy 強制
 - **人工複審範圍**:資安邏輯(認證、授權、加密)、資料庫 migration、IaC 與生產環境設定變更一律人工複審後才使用
 - **Commit 規範**:Conventional Commits
 

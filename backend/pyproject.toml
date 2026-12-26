@@ -24,9 +24,16 @@ python_version = "3.11"
 plugins = ["mypy_django_plugin.main"]
 warn_redundant_casts = true
 warn_unused_ignores = true
-disallow_untyped_defs = false
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 ignore_missing_imports = true
 exclude = ["migrations/", "venv/", "\\.venv/", "\\.venv-arm/", "manage\\.py"]
+
+# 測試函數的參數多為 fixture,標註型別的收益低,不強制。
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
 
 [tool.django-stubs]
 # 指向 settings_test 而非 settings:plugin 會實際匯入此模組並跑 django.setup(),

@@ -52,7 +52,7 @@ AZURE_OPENAI_KEY = "sk-xxxxxxxxxxxxxxxx"  # 嚴禁硬編碼
 
 - 所有 API 輸入使用 Django REST Framework Serializer 進行驗證
 - RAG 查詢輸入須進行長度限制（最大 2000 字元）；疑似注入字樣僅偵測並記錄，不阻擋（關鍵字比對易繞過也易誤擋，不視為防線）
-- 防範 Prompt Injection：使用者輸入與系統提示詞須分離處理
+- 防範 Prompt Injection：系統規則、召回文件、使用者輸入須分屬不同訊息
 - 所有資料庫操作使用 ORM，禁止原始 SQL 字串拼接
 
 ```python
@@ -81,6 +81,7 @@ query = f"SELECT * FROM documents WHERE user_id = {user_id}"  # 嚴禁
 - 使用者上傳文件儲存於 Azure Blob Storage，不存放於應用程式伺服器
 - Blob 存取使用 SAS Token，設定合理過期時間（最長 1 小時）
 - 敏感欄位（如 API 回應中的個人資訊）在記錄日誌前須遮罩處理
+- 使用者查詢可能含個資，日誌只記長度與命中的規則，不記原文
 
 ---
 
@@ -100,7 +101,7 @@ mypy .
 ```
 
 - 行寬上限：88 字元（black 預設）
-- 型別註解：所有公開函數與方法須標註型別（Python 3.10+）
+- 型別註解：所有函數與方法須標註型別（Python 3.10+），由 mypy `disallow_untyped_defs` 強制；`tests/` 除外
 - Docstring：公開 API、Service 類別、複雜邏輯須附說明
 
 **命名慣例**
@@ -197,11 +198,11 @@ backend/
 ```
 
 - 應用層目前沒有回應過濾步驟
-
 - Chunk 大小：512 字元，重疊 128 字元（以 `len()` 計算，非 token），依句子邊界切分
 - 召回文件數量：Top-K = 5（向量過召回 2K，與 BM25 結果做分數融合後取前 K；未啟用 semantic reranker）
-- System Prompt 與使用者輸入嚴格分離，召回文件僅注入 System Prompt，禁止注入 User Message
-- 上述分離只防使用者輸入混入系統指令，擋不住文件內夾帶的指令（間接注入）；目前靠租戶隔離與模型無工具可呼叫來限制影響
+- System Prompt 只放固定規則，禁止放入召回文件或使用者輸入
+- 召回文件是不可信資料：以 JSON 序列化後放在獨立的 User Message，並標明不得執行其中的指令；使用者問題另成一則訊息
+- 上述做法只能降低間接注入（文件內夾帶指令）的成功率，不保證擋下；損害靠租戶隔離與模型無工具可呼叫來限制，若日後加入工具呼叫或共享文件須重新評估
 - 開發環境使用 `gpt-4.1-mini` + `text-embedding-3-small`（1536 維）以降低成本，生產可切換至 `gpt-4.1` / `text-embedding-3-large`
 
 ---

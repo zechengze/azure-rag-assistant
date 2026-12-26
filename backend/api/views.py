@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+from typing import Any, Iterator
 
 from django.http import StreamingHttpResponse
 from rest_framework import status
@@ -150,7 +150,7 @@ class ChatCompletionView(APIView):
     ) -> StreamingHttpResponse:
         """產生 Server-Sent Events 串流回應。"""
 
-        def event_stream():
+        def event_stream() -> Iterator[str]:
             try:
                 for token in openai_service.chat_completion_stream(
                     user_query=user_query,

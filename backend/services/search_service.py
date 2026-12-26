@@ -232,7 +232,10 @@ class AzureSearchService:
                     }
                 )
 
-            logger.info("混合搜尋召回 %d 個段落，查詢：%s", len(documents), query[:50])
+            # 查詢可能含個資，只記長度不記原文
+            logger.info(
+                "混合搜尋召回 %d 個段落，查詢長度：%d", len(documents), len(query)
+            )
             return documents
 
         except AzureError as exc:
