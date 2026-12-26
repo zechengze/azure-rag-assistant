@@ -275,7 +275,7 @@ DEMO_PASSWORD='<password>' python manage.py seed_demo
 本專案全程使用 Claude Code 進行 AI 輔助開發,[CLAUDE.md](./CLAUDE.md) 定義了所有 AI 產出程式碼必須遵循的安全與品質規範。AI 加速了實作,但不放寬驗收標準:
 
 - **格式與靜態分析**:black(88 字元)、isort、flake8、mypy,CI 強制
-- **測試**:145 個測試、94% 覆蓋率,CI 以 `--cov-fail-under=70` 設下門檻。所有 Azure SDK 呼叫皆 mock,測試絕不呼叫付費 API
+- **測試**:151 個測試、96% 覆蓋率,CI 以 `--cov-fail-under=70` 設下門檻。所有 Azure SDK 呼叫皆 mock,測試絕不呼叫付費 API
 - **型別註解**:測試以外的函數與方法一律標註型別,由 mypy 強制
 - **人工複審範圍**:資安邏輯(認證、授權、加密)、資料庫 migration、IaC 與生產環境設定變更一律人工複審後才使用
 - **Commit 規範**:Conventional Commits
