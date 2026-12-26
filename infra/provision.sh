@@ -3,10 +3,11 @@
 # 建立 Azure RAG Knowledge Assistant 的 demo 環境。
 #
 # 本腳本為 idempotent：重複執行只會補齊缺少的資源，已存在者跳過。
-# 所有資源建立在單一 resource group 內，展示結束後一次刪除即可停止計費：
-#   az group delete --name <RESOURCE_GROUP> --yes
+# 展示結束後要停止計費，刪除 App Service 與 plan 即可（指令於執行完畢時印出）。
+# resource group 內可能有 Azure OpenAI 等要保留的資源，不要直接刪除整個群組。
 #
-# 前置需求：az CLI 已登入 (az login) 且已選定訂閱。
+# 前置需求：az CLI 已登入 (az login)。目標訂閱由 provision.env 的
+# AZURE_SUBSCRIPTION_ID 指定，不使用也不更動 az CLI 的預設訂閱。
 # 用法：
 #   cp infra/provision.env.example infra/provision.env   # 編輯後
 #   ./infra/provision.sh
@@ -29,6 +30,7 @@ fi
 # shellcheck source=/dev/null
 source "${ENV_FILE}"
 
+: "${AZURE_SUBSCRIPTION_ID:?provision.env 未設定 AZURE_SUBSCRIPTION_ID}"
 : "${RESOURCE_GROUP:?provision.env 未設定 RESOURCE_GROUP}"
 : "${LOCATION:?provision.env 未設定 LOCATION}"
 : "${APP_NAME:?provision.env 未設定 APP_NAME}"
@@ -38,6 +40,30 @@ source "${ENV_FILE}"
 : "${GITHUB_REPO:?provision.env 未設定 GITHUB_REPO (格式 owner/repo)}"
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$1"; }
+
+# az CLI 的預設訂閱可能屬於別的專案，沿用它會把資源建到錯的地方。
+# 這裡讓每個 az 指令都明確指定訂閱；az ad 屬租戶層級，不接受 --subscription。
+az() {
+  if [[ "$1" == "ad" ]]; then
+    command az "$@"
+  else
+    command az "$@" --subscription "${AZURE_SUBSCRIPTION_ID}"
+  fi
+}
+
+if ! TARGET_TENANT=$(az account show --query tenantId --output tsv); then
+  echo "無法存取訂閱 ${AZURE_SUBSCRIPTION_ID}，請確認 ID 並執行 az login。" >&2
+  exit 1
+fi
+# az ad 只會作用在預設訂閱所屬的租戶，租戶不同時 OIDC 設定會建到別的目錄。
+if [[ "$(command az account show --query tenantId --output tsv)" \
+      != "${TARGET_TENANT}" ]]; then
+  echo "az CLI 目前的租戶與目標訂閱不同，請先執行：" >&2
+  echo "  az login --tenant ${TARGET_TENANT}" >&2
+  exit 1
+fi
+
+log "訂閱：$(az account show --query name --output tsv) (${AZURE_SUBSCRIPTION_ID})"
 
 # ─────────────────────────────────────────────────────────────────────────────
 log "Resource group: ${RESOURCE_GROUP}"
@@ -366,7 +392,11 @@ private 會讓容器一直拉不到映像）：
 健康檢查：https://${APP_NAME}.azurewebsites.net/api/health/
 
 Static Web App 需另外建立 (見 docs/DEPLOYMENT.md 步驟 5)。
-展示結束後停止計費：
-  az group delete --name ${RESOURCE_GROUP} --yes --no-wait
+展示結束後停止計費（只刪 App Service；不要刪除整個 resource group）：
+  az webapp delete --subscription ${AZURE_SUBSCRIPTION_ID} \\
+    --resource-group ${RESOURCE_GROUP} --name ${APP_NAME} --keep-empty-plan
+  az appservice plan delete --subscription ${AZURE_SUBSCRIPTION_ID} \\
+    --resource-group ${RESOURCE_GROUP} --name asp-${APP_NAME} --yes
+刪除後若要重建，先依 docs/DEPLOYMENT.md「重建前清除舊語料」清理。
 ────────────────────────────────────────────────────────────────────
 EOF
