@@ -52,13 +52,14 @@ Azure OpenAI 與 Document Intelligence 沒有納入 `provision.sh`，因為區�
 cp infra/provision.env.example infra/provision.env
 ```
 
-編輯 `infra/provision.env`，填入步驟 1 的值與各項全域唯一名稱（Storage、Key Vault 的名稱在整個 Azure 中不可重複）。`provision.env` 已列入 `.gitignore`。
+編輯 `infra/provision.env`，填入目標訂閱的 `AZURE_SUBSCRIPTION_ID`（用 `az account list --output table` 查詢）、步驟 1 的值與各項全域唯一名稱（Storage、Key Vault 的名稱在整個 Azure 中不可重複）。`provision.env` 已列入 `.gitignore`。
 
 ```bash
 az login
-az account set --subscription "<your-subscription>"
 ./infra/provision.sh
 ```
+
+腳本只操作 `AZURE_SUBSCRIPTION_ID` 指定的訂閱，不使用也不更動 `az` 的預設訂閱，避免把資源建到其他專案。本文件其他 `az` 指令仍使用預設訂閱；若預設不是目標訂閱，請加上 `--subscription <subscription-id>`。
 
 腳本是 idempotent 的，中途失敗修正後可直接重跑。它會建立 resource group、Storage、AI Search、Key Vault、App Service（含 plan），並且：
 
@@ -241,7 +242,9 @@ az webapp config appsettings set \
 
 > ⚠️ **`az webapp stop` 不會省到錢。** App Service Plan 是按「已配置」計費，不是按執行時間，停掉 web app 後 plan 照樣每小時計費。Linux 容器又不支援 Free/Shared 層（F1 不能跑自訂容器），所以沒有降級這條路——**要停止計費只能刪掉 plan**。
 
-### 情境一：整個 RG 都是這個 demo 專用
+### 情境一：整個 RG 都是這個 demo 專用，且不打算保留任何資源
+
+這會連同 RG 內的 Azure OpenAI、AI Search、Storage 與前端一併刪除。執行前先用 `az resource list --resource-group rg-rag-assistant --output table` 確認內容。
 
 ```bash
 az group delete --name rg-rag-assistant --yes --no-wait
@@ -253,7 +256,7 @@ az group delete --name rg-rag-assistant --yes --no-wait
 
 ```bash
 # App Service（$13/月）— plan 必須一起刪，只刪 webapp 仍會計費
-az webapp delete --name <APP_NAME> --resource-group <RG>
+az webapp delete --name <APP_NAME> --resource-group <RG> --keep-empty-plan
 az appservice plan delete --name asp-<APP_NAME> --resource-group <RG> --yes
 ```
 
@@ -261,7 +264,33 @@ az appservice plan delete --name asp-<APP_NAME> --resource-group <RG> --yes
 
 Key Vault、Storage、AI Search 免費層、Azure OpenAI（按 token 計費）閒置時幾乎不產生費用，留著即可——也省下重建時的 soft-delete 與免費層額度問題。
 
-重跑 `provision.sh` 就能把刪掉的部分補回來（腳本是 idempotent 的，既存資源會自動略過）。這正是把佈建寫成腳本而非在 Portal 手點的理由：展示前用 5 分鐘重建，而不是半小時手動點選還可能漏設定。
+重跑 `provision.sh` 就能把刪掉的部分補回來（腳本是 idempotent 的，既存資源會自動略過）。這正是把佈建寫成腳本而非在 Portal 手點的理由：展示前用 5 分鐘重建，而不是半小時手動點選還可能漏設定。重建前請先完成下一節的清理。
+
+### 重建前清除舊語料
+
+預設的 SQLite 資料庫放在 App Service 的 `/home`，刪除 web app 後就會重置，但 AI Search 索引與 Blob 仍保留舊資料。直接重建會有兩個問題：
+
+- **語料重複**：`seed_demo` 依資料庫判斷文件是否存在，資料庫是空的就會重新索引，同一份語料在搜尋結果中出現兩次。
+- **租戶隔離失效**：使用者 ID 會從 1 重新編號，之後新增的使用者可能沿用舊使用者的 ID，因而搜尋到對方留下的文件。
+
+因此在刪除 web app 之後、重新部署之前，清空索引與容器。**這會刪除所有使用者的文件，且索引無法復原**；使用外部 PostgreSQL 時資料庫不會重置，不要執行。
+
+```bash
+# 以下名稱須與 provision.env 一致
+SEARCH_KEY=$(az search admin-key show --service-name <SEARCH_SERVICE> \
+  --resource-group <RG> --query primaryKey --output tsv)
+
+# 刪除索引；seed_demo 會在下次啟動時重新建立
+az rest --method delete --skip-authorization-header \
+  --headers "api-key=${SEARCH_KEY}" \
+  --url "https://<SEARCH_SERVICE>.search.windows.net/indexes/<SEARCH_INDEX_NAME>?api-version=2024-07-01"
+
+# 先列出會刪除的 Blob，確認後再拿掉 --dryrun 執行
+az storage blob delete-batch --account-name <STORAGE_ACCOUNT> \
+  --source <STORAGE_CONTAINER> --dryrun
+```
+
+重建後記得重新設定 `DEMO_PASSWORD`（步驟 6），否則不會建立 demo 帳號與索引。
 
 ---
 
