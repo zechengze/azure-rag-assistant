@@ -28,16 +28,16 @@ class ChatRequestSerializer(serializers.Serializer):
         child=serializers.DictField(),
         required=False,
         default=list,
-        max_length=20,  # 最多保留 20 輪對話記錄
+        max_length=20,  # 最多接受 20 則訊息,超過則驗證失敗
     )
     stream = serializers.BooleanField(required=False, default=False)
 
     def validate_query(self, value: str) -> str:
-        """過濾潛在的 Prompt Injection 嘗試。"""
+        """移除控制字元，並記錄（不阻擋）潛在的 Prompt Injection 嘗試。"""
         # 移除控制字元
         cleaned = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", value)
 
-        # 偵測常見的 Prompt Injection 模式（記錄但不阻擋，由 System Prompt 分離處理）
+        # 偵測常見的 Prompt Injection 模式（只記錄、不阻擋，僅供監控）
         injection_patterns = [
             r"ignore\s+previous\s+instructions",
             r"forget\s+everything",

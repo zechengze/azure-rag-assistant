@@ -51,7 +51,7 @@ AZURE_OPENAI_KEY = "sk-xxxxxxxxxxxxxxxx"  # 嚴禁硬編碼
 ### 1.2 輸入驗證與防護
 
 - 所有 API 輸入使用 Django REST Framework Serializer 進行驗證
-- RAG 查詢輸入須進行長度限制（最大 2000 字元）與惡意內容過濾
+- RAG 查詢輸入須進行長度限制（最大 2000 字元）；疑似注入字樣僅偵測並記錄，不阻擋（關鍵字比對易繞過也易誤擋，不視為防線）
 - 防範 Prompt Injection：使用者輸入與系統提示詞須分離處理
 - 所有資料庫操作使用 ORM，禁止原始 SQL 字串拼接
 
@@ -66,7 +66,7 @@ query = f"SELECT * FROM documents WHERE user_id = {user_id}"  # 嚴禁
 ### 1.3 驗證與授權
 
 - API 端點使用 JWT Token 驗證（`djangorestframework-simplejwt`）
-- Azure AD 整合使用 MSAL（Microsoft Authentication Library）
+- （規劃中，尚未實作）Azure AD 整合使用 MSAL（Microsoft Authentication Library）
 - 所有需要認證的端點須明確標註 `permission_classes`
 - 遵循最小權限原則：Azure 服務主體僅授予必要角色
 
@@ -193,12 +193,15 @@ backend/
 
 ```
 使用者查詢 → 輸入驗證 → Embedding 生成 → Azure AI Search 向量檢索
-→ 文件段落召回 → Prompt 組裝 → Azure OpenAI 生成 → 回應過濾 → 回傳使用者
+→ 文件段落召回 → Prompt 組裝 → Azure OpenAI 生成 → 回傳使用者
 ```
 
-- Chunk 大小：512 tokens，重疊 128 tokens，依句子邊界切分
-- 召回文件數量：Top-K = 5（向量過召回 2K，混合搜尋後重排）
+- 應用層目前沒有回應過濾步驟
+
+- Chunk 大小：512 字元，重疊 128 字元（以 `len()` 計算，非 token），依句子邊界切分
+- 召回文件數量：Top-K = 5（向量過召回 2K，與 BM25 結果做分數融合後取前 K；未啟用 semantic reranker）
 - System Prompt 與使用者輸入嚴格分離，召回文件僅注入 System Prompt，禁止注入 User Message
+- 上述分離只防使用者輸入混入系統指令，擋不住文件內夾帶的指令（間接注入）；目前靠租戶隔離與模型無工具可呼叫來限制影響
 - 開發環境使用 `gpt-4.1-mini` + `text-embedding-3-small`（1536 維）以降低成本，生產可切換至 `gpt-4.1` / `text-embedding-3-large`
 
 ---
@@ -283,7 +286,7 @@ npm run dev
 | Azure AI Search | 向量索引建立、混合搜尋（BM25 + Vector） |
 | Azure Document Intelligence | PDF 文字與表格抽取（保留結構為 Markdown） |
 | Azure Key Vault | 機密管理、Managed Identity |
-| Microsoft Identity Platform | Azure AD 驗證、JWT、MSAL 整合 |
+| Microsoft Identity Platform | JWT 驗證；Azure AD／MSAL 整合規劃中 |
 | Azure Monitor | 應用程式記錄、效能監控 |
 
 ---

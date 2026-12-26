@@ -3,7 +3,7 @@
 # 建立 Azure RAG Knowledge Assistant 的 demo 環境。
 #
 # 本腳本為 idempotent：重複執行只會補齊缺少的資源，已存在者跳過。
-# 所有資源建立在單一 resource group 內，面試結束後一次刪除即可停止計費：
+# 所有資源建立在單一 resource group 內，展示結束後一次刪除即可停止計費：
 #   az group delete --name <RESOURCE_GROUP> --yes
 #
 # 前置需求：az CLI 已登入 (az login) 且已選定訂閱。
@@ -366,7 +366,7 @@ private 會讓容器一直拉不到映像）：
 健康檢查：https://${APP_NAME}.azurewebsites.net/api/health/
 
 Static Web App 需另外建立 (見 docs/DEPLOYMENT.md 步驟 5)。
-面試結束後停止計費：
+展示結束後停止計費：
   az group delete --name ${RESOURCE_GROUP} --yes --no-wait
 ────────────────────────────────────────────────────────────────────
 EOF
