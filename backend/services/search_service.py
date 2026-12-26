@@ -31,8 +31,8 @@ from services.tenancy import odata_literal, require_tenant
 
 logger = logging.getLogger(__name__)
 
-CHUNK_SIZE = settings.RAG_CHUNK_SIZE  # 512 tokens
-CHUNK_OVERLAP = settings.RAG_CHUNK_OVERLAP  # 128 tokens
+CHUNK_SIZE = settings.RAG_CHUNK_SIZE  # 512 字元
+CHUNK_OVERLAP = settings.RAG_CHUNK_OVERLAP  # 128 字元
 TOP_K = settings.RAG_TOP_K  # 5
 
 
@@ -207,7 +207,7 @@ class AzureSearchService:
             query_vector = self._openai_service.get_embedding(query)
             vector_query = VectorizedQuery(
                 vector=query_vector,
-                k_nearest_neighbors=top_k * 2,  # 過召回後再重排
+                k_nearest_neighbors=top_k * 2,  # 過召回,供分數融合後取前 top_k
                 fields="content_vector",
             )
 

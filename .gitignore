@@ -51,5 +51,8 @@ db.sqlite3
 .claude/settings.local.json
 .claude/worktrees/
 
+# 個人筆記,只留在本機
+docs/private/
+
 # Azure
 *.publishsettings

@@ -2,7 +2,7 @@
 
 把本專案架成一個公開可瀏覽的 demo：後端跑在 App Service Linux Container，前端跑在 Static Web Apps，兩者都由 GitHub Actions 自動部署。
 
-目標是**面試官點開網址就能直接操作**，而不是只能看螢幕截圖。
+目標是**訪客點開網址就能直接操作**，而不是只能看螢幕截圖。
 
 ---
 
@@ -23,7 +23,7 @@
 
 **為什麼不用 Azure Container Registry**：ACR 連最低的 Basic 層都是每月約 $5 的**固定**費用，與推送次數、儲存量都無關。這個專案一個月推不到幾次映像，卻要為此付掉整體帳單的一大塊——實測某個月的帳單裡 ACR 佔了 98%。改推 ghcr.io 的公開套件後這一項歸零，代價只是映像必須公開（對一個本來就開源的作品集專案而言不是代價）。用 ACR 的理由通常是 Managed Identity 拉取、私有網路、與 Azure 的區域親和性——demo 環境都用不到。
 
-**資料庫的取捨**：預設用 `/home` 上的 SQLite（App Service 的 `/home` 是持久化儲存），月費為零。要在面試中示範 Azure Database for PostgreSQL，把 `provision.env` 的 `DATABASE_URL` 指向 Flexible Server（B1ms 約 $13/月）即可，程式碼不需改動——`dj_database_url` 直接吃連線字串。
+**資料庫的取捨**：預設用 `/home` 上的 SQLite（App Service 的 `/home` 是持久化儲存），月費為零。要示範 Azure Database for PostgreSQL，把 `provision.env` 的 `DATABASE_URL` 指向 Flexible Server（B1ms 約 $13/月）即可，程式碼不需改動——`dj_database_url` 直接吃連線字串。
 
 **AI Search Free tier 的限制**：每個訂閱只能有一個 free service，且無法原地升級。若該訂閱已用掉這個額度，`provision.sh` 會在建立 search service 時失敗，需改用 `--sku basic`（約 $75/月）。
 
@@ -210,7 +210,7 @@ az webapp log download --name <your-app-name> \
 
 改用 PostgreSQL 時可直接在本機執行 `DEMO_PASSWORD=... python manage.py seed_demo`（環境變數指向生產服務即可），不受此限。
 
-最後把 demo 帳密寫進 README，讓面試官不必詢問就能登入。
+最後把 demo 帳密寫進 README，讓訪客不必詢問就能登入。
 
 ---
 
@@ -261,7 +261,7 @@ az appservice plan delete --name asp-<APP_NAME> --resource-group <RG> --yes
 
 Key Vault、Storage、AI Search 免費層、Azure OpenAI（按 token 計費）閒置時幾乎不產生費用，留著即可——也省下重建時的 soft-delete 與免費層額度問題。
 
-重跑 `provision.sh` 就能把刪掉的部分補回來（腳本是 idempotent 的，既存資源會自動略過）。這正是把佈建寫成腳本而非在 Portal 手點的理由：面試前一天用 5 分鐘重建，而不是半小時手動點選還可能漏設定。
+重跑 `provision.sh` 就能把刪掉的部分補回來（腳本是 idempotent 的，既存資源會自動略過）。這正是把佈建寫成腳本而非在 Portal 手點的理由：展示前用 5 分鐘重建，而不是半小時手動點選還可能漏設定。
 
 ---
 

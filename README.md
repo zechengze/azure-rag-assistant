@@ -106,7 +106,7 @@ sequenceDiagram
 - **串流回應**:Server-Sent Events 實現打字機效果
 - **多租戶隔離**:Azure AI Search 以 `user_id` 過濾,使用者只能搜到自己的文件
 - **PDF 表格抽取**:Document Intelligence `prebuilt-layout` 保留表格結構為 Markdown
-- **Prompt Injection 防護**:System Prompt 與使用者輸入嚴格分離,召回文件只注入 System
+- **Prompt Injection 緩解**:System Prompt 與使用者輸入分離、疑似注入字樣記錄告警;文件內夾帶的指令無法靠此擋下,影響範圍由租戶隔離限制
 
 ## AZ-204 對應技術點
 
@@ -118,7 +118,7 @@ sequenceDiagram
 | Azure AI Search | 向量索引、混合搜尋 (BM25 + Vector)、HNSW 演算法 |
 | Azure Document Intelligence | PDF 文字 + 表格抽取為 Markdown |
 | Azure Key Vault | 機密管理、Managed Identity |
-| Microsoft Identity Platform | MSAL、JWT (`djangorestframework-simplejwt`)、Azure AD |
+| Microsoft Identity Platform | JWT (`djangorestframework-simplejwt`);Azure AD / MSAL 規劃中 |
 | Azure Monitor | Application Insights、結構化日誌 (stdout) |
 | Container Registry | `docker push` 至 ghcr.io 公開套件,App Service 匿名拉取部署 |
 

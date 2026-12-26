@@ -138,7 +138,7 @@ class AzureOpenAIService:
     ) -> str:
         """
         根據 RAG 召回的文件與使用者查詢產生回應。
-        System Prompt 與使用者輸入明確分離，防範 Prompt Injection。
+        System Prompt 與使用者輸入明確分離，降低直接 Prompt Injection 的風險。
 
         Args:
             user_query: 使用者問題（已通過輸入驗證）
@@ -202,8 +202,9 @@ class AzureOpenAIService:
         """
         組裝對話訊息，System Prompt 與使用者輸入嚴格分離。
 
-        注意：context_documents 注入至 System Prompt，非 User Message，
-        避免 Prompt Injection 攻擊向量。
+        注意：context_documents 注入至 System Prompt，非 User Message。
+        這只避免使用者輸入混入系統指令；文件本身是不可信內容，其中夾帶的
+        指令（間接注入）無法靠此擋下。
         """
         context_text = "\n\n---\n\n".join(
             f"[文件 {i+1}] {doc.get('title', '未知')}\n{doc.get('content', '')}"
@@ -226,7 +227,7 @@ class AzureOpenAIService:
             ChatCompletionSystemMessageParam(role="system", content=system_prompt)
         ]
 
-        # 加入歷史對話（最近 6 輪）
+        # 加入歷史對話（最近 6 則訊息，約 3 輪）
         for entry in conversation_history[-6:]:
             role = entry.get("role")
             if role == "user":

@@ -216,8 +216,8 @@ AZURE_DOCUMENT_INTELLIGENCE_KEY = get_secret(
 AZURE_DOCUMENT_INTELLIGENCE_MAX_PAGES = 20
 
 # RAG 參數
-RAG_CHUNK_SIZE = 512  # tokens per chunk
-RAG_CHUNK_OVERLAP = 128  # overlap tokens
+RAG_CHUNK_SIZE = 512  # 每個 chunk 的字元數 (以 len() 計算,非 token)
+RAG_CHUNK_OVERLAP = 128  # 相鄰 chunk 的重疊字元數
 RAG_TOP_K = 5  # 召回文件數量
 RAG_MAX_QUERY_LENGTH = 2000  # 查詢字元上限
 
